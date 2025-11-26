@@ -1,45 +1,63 @@
-
-
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:readmore/readmore.dart';
 
 import '../../core/app_export.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_icon_button.dart';
 import '../../widgets/custom_image_view.dart';
+import '../../controllers/course_detail_controller.dart';
 
-// Ecranul care arată detaliile unui curs
 class CourseDetailScreen extends StatelessWidget {
   CourseDetailScreen({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    // Structura principală a ecranului
+    final CourseDetailController controller = Get.find<CourseDetailController>();
+
     return Scaffold(
-      body: Column(
-        children: [
-          _buildHeaderSection(context), // partea de sus cu imagine și titlu
-          _buildScrollableContent(context), // conținutul derulabil
-        ],
-      ),
+      body: Obx(() {
+        // Loading indicator
+        if (controller.isLoading.value) {
+          return Center(
+            child: CircularProgressIndicator(
+              color: appTheme.teal_700,
+            ),
+          );
+        }
+
+        // Verificăm dacă datele au fost încărcate
+        if (controller.courseDetail.value == null) {
+          return Center(
+            child: Text('No course details available'),
+          );
+        }
+
+        final course = controller.courseDetail.value!;
+
+        return Column(
+          children: [
+            _buildHeaderSection(context, course),
+            _buildScrollableContent(context, course, controller),
+          ],
+        );
+      }),
     );
   }
 
-  // ===== SECȚIUNEA DE SUS (Header) =====
-  Widget _buildHeaderSection(BuildContext context) {
+  // HEADER SECTION
+  Widget _buildHeaderSection(BuildContext context, course) {
     return Container(
       width: double.infinity,
       height: 176.h,
       child: Stack(
         children: [
-          // Imaginea de fundal
           CustomImageView(
             imagePath: ImageConstant.imgImage2176x390,
             width: double.infinity,
             height: double.infinity,
             fit: BoxFit.cover,
           ),
-          // Gradient peste imagine + conținut
           Container(
             width: double.infinity,
             height: double.infinity,
@@ -49,15 +67,15 @@ class CourseDetailScreen extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Color(0x97600186), // culoare semitransparentă sus
-                  appTheme.teal_900, // culoare mai închisă jos
+                  Color(0x97600186),
+                  appTheme.teal_900,
                 ],
               ),
             ),
             child: Column(
               spacing: 34.h,
               children: [
-                _buildAppBar(context), // bara de sus cu săgeata „înapoi”
+                _buildAppBar(context),
                 CustomIconButton(
                   iconPath: ImageConstant.imgVectorTeal70040x40,
                   backgroundColor: appTheme.teal_50,
@@ -66,7 +84,7 @@ class CourseDetailScreen extends StatelessWidget {
                   width: 40.h,
                   padding: EdgeInsets.all(10.h),
                   margin: EdgeInsets.only(bottom: 58.h),
-                  onPressed: () {}, // acțiune buton (nefolosită)
+                  onPressed: () {},
                 ),
               ],
             ),
@@ -76,7 +94,7 @@ class CourseDetailScreen extends StatelessWidget {
     );
   }
 
-  // ===== APP BAR PERSONALIZAT =====
+  // APP BAR
   Widget _buildAppBar(BuildContext context) {
     return Container(
       width: double.infinity,
@@ -84,16 +102,14 @@ class CourseDetailScreen extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Buton înapoi
           GestureDetector(
-            onTap: () => Navigator.pop(context),
+            onTap: () => Get.back(),
             child: CustomImageView(
               imagePath: ImageConstant.imgArrowLeft,
               width: 24.h,
               height: 24.h,
             ),
           ),
-          // Icon de meniu / setări
           Container(
             margin: EdgeInsets.only(right: 2.h),
             child: CustomImageView(
@@ -107,8 +123,9 @@ class CourseDetailScreen extends StatelessWidget {
     );
   }
 
-  // ===== CONȚINUT DERULABIL =====
-  Widget _buildScrollableContent(BuildContext context) {
+  // SCROLLABLE CONTENT
+  Widget _buildScrollableContent(
+      BuildContext context, course, CourseDetailController controller) {
     return Expanded(
       child: SingleChildScrollView(
         child: Container(
@@ -116,13 +133,13 @@ class CourseDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildCourseInfoSection(context), // informații principale despre curs
-              _buildCourseDetailsSection(context), // titlu "Course Details"
-              _buildDescriptionSection(context), // descrierea cursului
-              _buildCourseFeaturesList(context), // listă cu detalii (lectii, timp, certificat)
-              _buildSkillsSection(context), // lista de abilități
-              _buildEnrollButton(context), // butonul "Enroll Now"
-              _buildTrialText(context), // textul cu „7-day trial”
+              _buildCourseInfoSection(context, course),
+              _buildCourseDetailsSection(context),
+              _buildDescriptionSection(context, course),
+              _buildCourseFeaturesList(context, course),
+              _buildSkillsSection(context, course),
+              _buildEnrollButton(context, controller),
+              _buildTrialText(context),
             ],
           ),
         ),
@@ -130,8 +147,8 @@ class CourseDetailScreen extends StatelessWidget {
     );
   }
 
-  // ===== INFORMAȚII CURS =====
-  Widget _buildCourseInfoSection(BuildContext context) {
+  // COURSE INFO
+  Widget _buildCourseInfoSection(BuildContext context, course) {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 20.h),
       width: double.infinity,
@@ -139,28 +156,25 @@ class CourseDetailScreen extends StatelessWidget {
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
-          // Titlul cursului
           Align(
             alignment: Alignment.topCenter,
             child: Text(
-              'Typography and Layout Design',
+              course.title,
               style: TextStyleHelper.instance.title21BoldPlusJakartaSans
                   .copyWith(letterSpacing: 1, height: 1.29),
             ),
           ),
-          // Numele colegiului
           Align(
             alignment: Alignment.bottomLeft,
             child: Container(
               margin: EdgeInsets.only(bottom: 20.h),
               child: Text(
-                'Visual Communication College',
+                course.institute,
                 style: TextStyleHelper.instance.body14MediumPlusJakartaSans
                     .copyWith(height: 1.29),
               ),
             ),
           ),
-          // Număr studenți înscriși
           Container(
             margin: EdgeInsets.only(bottom: 4.h),
             child: Row(
@@ -173,7 +187,7 @@ class CourseDetailScreen extends StatelessWidget {
                 Container(
                   margin: EdgeInsets.only(left: 2.h),
                   child: Text(
-                    '3.4k students already enrolled',
+                    '${(course.enrolledStudents / 1000).toStringAsFixed(1)}k students already enrolled',
                     style: TextStyleHelper.instance.label7MediumPlusJakartaSans
                         .copyWith(height: 1.43),
                   ),
@@ -181,13 +195,12 @@ class CourseDetailScreen extends StatelessWidget {
               ],
             ),
           ),
-          // Prețul cursului
           Align(
             alignment: Alignment.bottomRight,
             child: Container(
               margin: EdgeInsets.only(right: 6.h),
               child: Text(
-                '35\$',
+                '${course.price}\$',
                 style: TextStyleHelper.instance.title21BoldPlusJakartaSans
                     .copyWith(letterSpacing: 1, height: 1.29),
               ),
@@ -198,7 +211,7 @@ class CourseDetailScreen extends StatelessWidget {
     );
   }
 
-  // ===== TITLU SECȚIUNE =====
+  // COURSE DETAILS TITLE
   Widget _buildCourseDetailsSection(BuildContext context) {
     return Container(
       margin: EdgeInsets.only(top: 16.h, left: 20.h),
@@ -210,16 +223,15 @@ class CourseDetailScreen extends StatelessWidget {
     );
   }
 
-  // ===== DESCRIERE CURS =====
-  Widget _buildDescriptionSection(BuildContext context) {
+  // DESCRIPTION
+  Widget _buildDescriptionSection(BuildContext context, course) {
     return Container(
       margin: EdgeInsets.only(top: 8.h, left: 20.h),
       child: Row(
         children: [
-          // Text cu opțiunea de "Read More"
           Expanded(
             child: ReadMoreText(
-              'Visual Communication College\'s Typography and Layout Design course explores the art and science of typography and layout composition...',
+              course.description,
               trimLines: 3,
               colorClickableText: appTheme.teal_700,
               trimMode: TrimMode.Line,
@@ -229,7 +241,6 @@ class CourseDetailScreen extends StatelessWidget {
                   .copyWith(height: 1.18),
             ),
           ),
-          // Icon mic din dreapta
           Container(
             margin: EdgeInsets.only(left: 26.h, bottom: 20.h),
             decoration: BoxDecoration(
@@ -251,22 +262,24 @@ class CourseDetailScreen extends StatelessWidget {
     );
   }
 
-  // ===== LISTA DE CARACTERISTICI CURS =====
-  Widget _buildCourseFeaturesList(BuildContext context) {
+  // COURSE FEATURES
+  Widget _buildCourseFeaturesList(BuildContext context, course) {
     return Container(
       margin: EdgeInsets.only(top: 24.h, left: 36.h, right: 36.h),
       child: Column(
         spacing: 12.h,
         children: [
-          _buildFeatureRow(ImageConstant.imgBookFill, 'Lectures', '50+ Lectures'),
-          _buildFeatureRow(ImageConstant.imgTimeFill, 'Learning Time', '4 Weeks'),
-          _buildFeatureRow(ImageConstant.imgAwardFill, 'Certification', 'Online Certificate'),
+          _buildFeatureRow(
+              ImageConstant.imgBookFill, 'Lectures', '${course.lectures}+ Lectures'),
+          _buildFeatureRow(
+              ImageConstant.imgTimeFill, 'Learning Time', course.duration),
+          _buildFeatureRow(
+              ImageConstant.imgAwardFill, 'Certification', course.certification),
         ],
       ),
     );
   }
 
-  // Un singur rând cu o caracteristică
   Widget _buildFeatureRow(String iconPath, String title, String value) {
     return Row(
       children: [
@@ -294,12 +307,11 @@ class CourseDetailScreen extends StatelessWidget {
     );
   }
 
-  // ===== SECȚIUNEA CU ABILITĂȚI =====
-  Widget _buildSkillsSection(BuildContext context) {
+  // SKILLS SECTION
+  Widget _buildSkillsSection(BuildContext context, course) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Titlu
         Container(
           margin: EdgeInsets.only(top: 22.h, left: 20.h),
           child: Text(
@@ -308,26 +320,20 @@ class CourseDetailScreen extends StatelessWidget {
                 .copyWith(color: appTheme.teal_700, height: 1.28),
           ),
         ),
-        // Lista de abilități (în „bule”)
         Container(
           margin: EdgeInsets.only(top: 10.h, left: 20.h, right: 30.h),
           child: Wrap(
             spacing: 10.h,
             runSpacing: 10.h,
-            children: [
-              _buildSkillChip('Typography'),
-              _buildSkillChip('Layout composition'),
-              _buildSkillChip('Branding'),
-              _buildSkillChip('Visual communication'),
-              _buildSkillChip('Editorial design'),
-            ],
+            children: course.skills
+                .map<Widget>((skill) => _buildSkillChip(skill))
+                .toList(),
           ),
         ),
       ],
     );
   }
 
-  // Bula individuală pentru o abilitate
   Widget _buildSkillChip(String text) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.h, vertical: 4.h),
@@ -343,21 +349,19 @@ class CourseDetailScreen extends StatelessWidget {
     );
   }
 
-  // BUTON „ENROLL NOW” ---------------------------------------------------
-  Widget _buildEnrollButton(BuildContext context) {
+  // ENROLL BUTTON
+  Widget _buildEnrollButton(BuildContext context, CourseDetailController controller) {
     return Container(
-      margin: EdgeInsets.only(top: 34.h, left: 36.h), // poziționare similară
+      margin: EdgeInsets.only(top: 34.h, left: 36.h),
       child: CustomButton(
         text: 'Enroll Now',
-        onPressed: () {
-          // acțiune când se apasă
-        },
-        width: 320.h, //
-        height: 50.h, // inaltimea fixa
+        onPressed: () => controller.enrollNow(),
+        width: 320.h,
+        height: 50.h,
         backgroundColor: appTheme.teal_700,
         textColor: appTheme.teal_50,
         borderRadius: 5.h,
-        padding: EdgeInsets.all(15.h), // uniform 15px padding
+        padding: EdgeInsets.all(15.h),
         fontSize: 16.fSize,
         fontWeight: FontWeight.w600,
         isUppercase: true,
@@ -365,8 +369,7 @@ class CourseDetailScreen extends StatelessWidget {
     );
   }
 
-
-  // TEXT PENTRU „TRIAL GRATUIT” ----------------------------------------
+  // TRIAL TEXT
   Widget _buildTrialText(BuildContext context) {
     return Container(
       margin: EdgeInsets.only(top: 18.h, bottom: 28.h),

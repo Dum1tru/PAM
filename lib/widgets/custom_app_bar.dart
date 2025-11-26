@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/app_export.dart';
-import './custom_image_view.dart';
+import 'custom_image_view.dart';
 
 // AppBar personalizat pentru aplicatie
 // Poate arata mesaj de bun venit, buton inapoi si iconite

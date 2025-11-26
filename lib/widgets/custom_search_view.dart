@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/app_export.dart';
-import './custom_image_view.dart';
+import 'custom_image_view.dart';
 
 // Bara de cautare personalizata
 // Folosita pentru a cauta cursuri, articole, etc.

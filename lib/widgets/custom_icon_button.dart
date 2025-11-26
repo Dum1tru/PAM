@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/app_export.dart';
-import './custom_image_view.dart';
+import 'custom_image_view.dart';
 
 // Buton cu iconita personalizat
 // Folosit pentru butoane mici cu imagini (inapoi, notificari, setari, etc)
