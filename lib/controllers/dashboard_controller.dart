@@ -1,10 +1,13 @@
-import 'dart:convert';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+
 import '../models/course_model.dart';
+import '../data/datasources/feed_remote_data_source.dart';
+import '../data/repositories/feed_repository_impl.dart';
+import '../domain/entities/dashboard_feed.dart';
+import '../domain/usecases/get_dashboard_feed.dart';
 
 class DashboardController extends GetxController {
-  // Observable variables - se actualizează automat UI-ul când se schimbă
+  // Observable variables
   var isLoading = true.obs;
   var user = Rx<User?>(null);
   var continueWatchingCourses = <Course>[].obs;
@@ -12,56 +15,43 @@ class DashboardController extends GetxController {
   var suggestions = <Course>[].obs;
   var topCourses = <Course>[].obs;
 
+  late final GetDashboardFeed _getDashboardFeed;
+
   @override
   void onInit() {
     super.onInit();
-    loadData(); // Încarcă datele când controller-ul se inițializează
+
+    // Wiring simplu: Presentation -> Domain -> Data
+    final remoteDataSource = FeedRemoteDataSourceImpl();
+    final repository = FeedRepositoryImpl(remoteDataSource);
+    _getDashboardFeed = GetDashboardFeed(repository);
+
+    loadData();
   }
 
-  // Funcție asincronă pentru încărcarea datelor din JSON
   Future<void> loadData() async {
     try {
-      isLoading(true); // Setează loading = true
+      isLoading(true);
 
-      // Citește fișierul JSON din assets
-      final String response =
-      await rootBundle.loadString('assets/data/v1.json');
-      final data = json.decode(response);
+      final DashboardFeed feed = await _getDashboardFeed();
 
-      // Parsează datele și le stochează în variabilele observable
-      user.value = User.fromJson(data['user']);
-
-      continueWatchingCourses.value = (data['continueWatching'] as List)
-          .map((course) => Course.fromJson(course))
-          .toList();
-
-      categories.value = (data['categories'] as List)
-          .map((category) => Category.fromJson(category))
-          .toList();
-
-      suggestions.value = (data['suggestions'] as List)
-          .map((course) => Course.fromJson(course))
-          .toList();
-
-      topCourses.value = (data['topCourses'] as List)
-          .map((course) => Course.fromJson(course))
-          .toList();
-
-      // Simulăm un delay de 1 secundă pentru a vedea loading-ul
-      await Future.delayed(Duration(seconds: 1));
+      user.value = feed.user;
+      continueWatchingCourses.assignAll(feed.continueWatching);
+      categories.assignAll(feed.categories);
+      suggestions.assignAll(feed.suggestions);
+      topCourses.assignAll(feed.topCourses);
     } catch (e) {
-      print('Error loading data: $e');
+      print('Error loading data from API: $e');
       Get.snackbar(
         'Error',
-        'Failed to load data',
+        'Failed to load data from server',
         snackPosition: SnackPosition.BOTTOM,
       );
     } finally {
-      isLoading(false); // Setează loading = false
+      isLoading(false);
     }
   }
 
-  // Funcție pentru refresh
   Future<void> refreshData() async {
     await loadData();
   }

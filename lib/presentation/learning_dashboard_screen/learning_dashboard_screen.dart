@@ -5,8 +5,9 @@ import '../../core/app_export.dart';
 import '../../widgets/custom_app_bar.dart';
 import '../../widgets/custom_search_view.dart';
 import '../../controllers/dashboard_controller.dart';
-import './widgets/course_card_widget.dart';
-import './widgets/suggestion_card_widget.dart';
+import '../../models/course_model.dart';
+import 'widgets/course_card_widget.dart';
+import 'widgets/suggestion_card_widget.dart';
 
 class LearningDashboardScreen extends StatelessWidget {
   final TextEditingController searchController = TextEditingController();
@@ -15,18 +16,14 @@ class LearningDashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Obținem controller-ul cu GetX
     final DashboardController controller = Get.find<DashboardController>();
 
     return Scaffold(
       backgroundColor: appTheme.white_A700,
 
-      // AppBar normal (fără Obx direct aici)
       appBar: _buildAppBar(controller),
 
-      // Body cu Obx pentru reactivitate
       body: Obx(() {
-        // Afișăm loading indicator dacă datele se încarcă
         if (controller.isLoading.value) {
           return Center(
             child: CircularProgressIndicator(
@@ -35,7 +32,6 @@ class LearningDashboardScreen extends StatelessWidget {
           );
         }
 
-        // Afișăm conținutul când datele sunt încărcate
         return RefreshIndicator(
           onRefresh: controller.refreshData,
           color: appTheme.teal_700,
@@ -65,7 +61,6 @@ class LearningDashboardScreen extends StatelessWidget {
     );
   }
 
-  // AppBar care se reconstruiește automat când se schimbă user-ul
   PreferredSizeWidget _buildAppBar(DashboardController controller) {
     return PreferredSize(
       preferredSize: Size.fromHeight(kToolbarHeight),
@@ -78,7 +73,6 @@ class LearningDashboardScreen extends StatelessWidget {
     );
   }
 
-  // CONTINUE WATCHING SECTION
   Widget _buildContinueWatchingSection(
       BuildContext context, DashboardController controller) {
     return Container(
@@ -103,7 +97,7 @@ class LearningDashboardScreen extends StatelessWidget {
                 rating: course.rating.toString(),
                 progress: (course.progress ?? 0) / 100,
                 progressText: '${course.progress ?? 0}% Completed',
-                onTap: () => _onCourseCardTapped(course.title),
+                onTap: () => _onCourseCardTapped(course),
               ))
                   .toList(),
             )),
@@ -113,7 +107,6 @@ class LearningDashboardScreen extends StatelessWidget {
     );
   }
 
-  // CATEGORIES SECTION
   Widget _buildCategoriesSection(
       BuildContext context, DashboardController controller) {
     return Container(
@@ -162,7 +155,6 @@ class LearningDashboardScreen extends StatelessWidget {
     );
   }
 
-  // SUGGESTIONS SECTION
   Widget _buildSuggestionsSection(
       BuildContext context, DashboardController controller) {
     return Container(
@@ -199,7 +191,7 @@ class LearningDashboardScreen extends StatelessWidget {
                 institution: suggestion.institute,
                 rating: suggestion.rating.toString(),
                 bookmarkIcon: ImageConstant.imgVector,
-                onTap: () => _onSuggestionCardTapped(suggestion.title),
+                onTap: () => _onSuggestionCardTapped(suggestion),
                 onBookmarkTap: () => _onBookmarkTapped(),
               ))
                   .toList(),
@@ -210,7 +202,6 @@ class LearningDashboardScreen extends StatelessWidget {
     );
   }
 
-  // TOP COURSES SECTION
   Widget _buildTopCoursesSection(
       BuildContext context, DashboardController controller) {
     return Container(
@@ -246,8 +237,9 @@ class LearningDashboardScreen extends StatelessWidget {
                 title: course.title,
                 institution: course.institute,
                 rating: course.rating.toString(),
-                bookmarkIcon: ImageConstant.imgVectorTeal90014x10,
-                onTap: () => _onTopCourseCardTapped(course.title),
+                bookmarkIcon:
+                ImageConstant.imgVectorTeal90014x10,
+                onTap: () => _onTopCourseCardTapped(course),
                 onBookmarkTap: () => _onBookmarkTapped(),
               ))
                   .toList(),
@@ -258,33 +250,39 @@ class LearningDashboardScreen extends StatelessWidget {
     );
   }
 
-  // TAP HANDLERS
+  // ============================
+  // TAP HANDLERS (UPDATED)
+  // ============================
+
   void _onNotificationTapped() {
     Get.snackbar(
       'Notifications',
-      'You have 3 new notifications',
+      'You have new notifications',
       snackPosition: SnackPosition.TOP,
       duration: Duration(seconds: 2),
     );
   }
 
-  void _onCourseCardTapped(String title) {
-    if (title == 'Typography and Layout Design') {
-      Get.toNamed(AppRoutes.courseDetailScreen);
-    }
+  void _onCourseCardTapped(Course course) {
+    Get.toNamed(
+      AppRoutes.courseDetailScreen,
+      arguments: course.id,
+    );
   }
 
-  void _onSuggestionCardTapped(String title) {
-    if (title == 'Typography and Layout Design') {
-      Get.toNamed(AppRoutes.courseDetailScreen);
-    }
+  void _onSuggestionCardTapped(Course course) {
+    Get.toNamed(
+      AppRoutes.courseDetailScreen,
+      arguments: course.id,
+    );
   }
 
-  void _onTopCourseCardTapped(String title) {
-    // Nu deschide nimic
+  void _onTopCourseCardTapped(Course course) {
+    Get.toNamed(
+      AppRoutes.courseDetailScreen,
+      arguments: course.id,
+    );
   }
 
-  void _onBookmarkTapped() {
-
-  }
+  void _onBookmarkTapped() {}
 }

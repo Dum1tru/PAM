@@ -3,6 +3,7 @@ description: "A new Flutter project."
 publish_to: 'none'
 
 version: 1.0.0+1
+
 environment:
   sdk: ^3.6.0
 
@@ -11,27 +12,35 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+
+  # UI Libraries
   flutter_svg: ^2.0.12
   cached_network_image: ^3.4.1
-  shared_preferences: ^2.3.3
-  connectivity_plus: ^6.1.0
   gradient_borders: ^1.0.2
   readmore: ^3.0.0
-  web: any
 
-  # ✨ GetX pentru State Management
+  # State Management
   get: ^4.6.6
+
+  # HTTP Client pentru API
+  http: ^1.2.0
+
+  # Storage & Connectivity
+  shared_preferences: ^2.3.3
+  connectivity_plus: ^6.1.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_lints: ^2.0.0
 
 flutter:
   uses-material-design: true
+
   assets:
     - assets/
     - assets/images/
-    - assets/data/  # 📁 Folder pentru JSON
+    - assets/data/
 
   fonts:
     - family: Plus Jakarta Sans

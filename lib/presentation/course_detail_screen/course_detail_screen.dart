@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:readmore/readmore.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../core/app_export.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_icon_button.dart';
 import '../../widgets/custom_image_view.dart';
 import '../../controllers/course_detail_controller.dart';
+import '../../models/course_model.dart';
 
 class CourseDetailScreen extends StatelessWidget {
   CourseDetailScreen({Key? key}) : super(key: key);
@@ -28,12 +30,12 @@ class CourseDetailScreen extends StatelessWidget {
 
         // Verificăm dacă datele au fost încărcate
         if (controller.courseDetail.value == null) {
-          return Center(
+          return const Center(
             child: Text('No course details available'),
           );
         }
 
-        final course = controller.courseDetail.value!;
+        final CourseDetail course = controller.courseDetail.value!;
 
         return Column(
           children: [
@@ -45,19 +47,38 @@ class CourseDetailScreen extends StatelessWidget {
     );
   }
 
-  // HEADER SECTION
-  Widget _buildHeaderSection(BuildContext context, course) {
-    return Container(
+  // HEADER SECTION – acum folosește thumbnail-ul din API
+  Widget _buildHeaderSection(BuildContext context, CourseDetail course) {
+    return SizedBox(
       width: double.infinity,
       height: 176.h,
       child: Stack(
         children: [
-          CustomImageView(
-            imagePath: ImageConstant.imgImage2176x390,
-            width: double.infinity,
-            height: double.infinity,
-            fit: BoxFit.cover,
+          // Imagine din API (thumbnail)
+          Positioned.fill(
+            child: course.thumbnail.isNotEmpty
+                ? CachedNetworkImage(
+              imageUrl: course.thumbnail,
+              fit: BoxFit.cover,
+              placeholder: (context, url) => Container(
+                color: appTheme.teal_900,
+              ),
+              errorWidget: (context, url, error) => CustomImageView(
+                imagePath: ImageConstant.imgImage2176x390,
+                width: double.infinity,
+                height: double.infinity,
+                fit: BoxFit.cover,
+              ),
+            )
+                : CustomImageView(
+              imagePath: ImageConstant.imgImage2176x390,
+              width: double.infinity,
+              height: double.infinity,
+              fit: BoxFit.cover,
+            ),
           ),
+
+          // Gradient + conținut
           Container(
             width: double.infinity,
             height: double.infinity,
@@ -67,7 +88,7 @@ class CourseDetailScreen extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Color(0x97600186),
+                  const Color(0x97600186),
                   appTheme.teal_900,
                 ],
               ),
@@ -84,7 +105,9 @@ class CourseDetailScreen extends StatelessWidget {
                   width: 40.h,
                   padding: EdgeInsets.all(10.h),
                   margin: EdgeInsets.only(bottom: 58.h),
-                  onPressed: () {},
+                  onPressed: () {
+                    // aici ai putea porni previewVideo folosind course.previewVideo
+                  },
                 ),
               ],
             ),
@@ -125,7 +148,10 @@ class CourseDetailScreen extends StatelessWidget {
 
   // SCROLLABLE CONTENT
   Widget _buildScrollableContent(
-      BuildContext context, course, CourseDetailController controller) {
+      BuildContext context,
+      CourseDetail course,
+      CourseDetailController controller,
+      ) {
     return Expanded(
       child: SingleChildScrollView(
         child: Container(
@@ -148,7 +174,7 @@ class CourseDetailScreen extends StatelessWidget {
   }
 
   // COURSE INFO
-  Widget _buildCourseInfoSection(BuildContext context, course) {
+  Widget _buildCourseInfoSection(BuildContext context, CourseDetail course) {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 20.h),
       width: double.infinity,
@@ -160,6 +186,7 @@ class CourseDetailScreen extends StatelessWidget {
             alignment: Alignment.topCenter,
             child: Text(
               course.title,
+              textAlign: TextAlign.center,
               style: TextStyleHelper.instance.title21BoldPlusJakartaSans
                   .copyWith(letterSpacing: 1, height: 1.29),
             ),
@@ -224,7 +251,7 @@ class CourseDetailScreen extends StatelessWidget {
   }
 
   // DESCRIPTION
-  Widget _buildDescriptionSection(BuildContext context, course) {
+  Widget _buildDescriptionSection(BuildContext context, CourseDetail course) {
     return Container(
       margin: EdgeInsets.only(top: 8.h, left: 20.h),
       child: Row(
@@ -263,18 +290,27 @@ class CourseDetailScreen extends StatelessWidget {
   }
 
   // COURSE FEATURES
-  Widget _buildCourseFeaturesList(BuildContext context, course) {
+  Widget _buildCourseFeaturesList(BuildContext context, CourseDetail course) {
     return Container(
       margin: EdgeInsets.only(top: 24.h, left: 36.h, right: 36.h),
       child: Column(
         spacing: 12.h,
         children: [
           _buildFeatureRow(
-              ImageConstant.imgBookFill, 'Lectures', '${course.lectures}+ Lectures'),
+            ImageConstant.imgBookFill,
+            'Lectures',
+            '${course.lectures}+ Lectures',
+          ),
           _buildFeatureRow(
-              ImageConstant.imgTimeFill, 'Learning Time', course.duration),
+            ImageConstant.imgTimeFill,
+            'Learning Time',
+            course.duration,
+          ),
           _buildFeatureRow(
-              ImageConstant.imgAwardFill, 'Certification', course.certification),
+            ImageConstant.imgAwardFill,
+            'Certification',
+            course.certification,
+          ),
         ],
       ),
     );
@@ -308,7 +344,7 @@ class CourseDetailScreen extends StatelessWidget {
   }
 
   // SKILLS SECTION
-  Widget _buildSkillsSection(BuildContext context, course) {
+  Widget _buildSkillsSection(BuildContext context, CourseDetail course) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -320,16 +356,17 @@ class CourseDetailScreen extends StatelessWidget {
                 .copyWith(color: appTheme.teal_700, height: 1.28),
           ),
         ),
-        Container(
-          margin: EdgeInsets.only(top: 10.h, left: 20.h, right: 30.h),
-          child: Wrap(
-            spacing: 10.h,
-            runSpacing: 10.h,
-            children: course.skills
-                .map<Widget>((skill) => _buildSkillChip(skill))
-                .toList(),
+        if (course.skills.isNotEmpty)
+          Container(
+            margin: EdgeInsets.only(top: 10.h, left: 20.h, right: 30.h),
+            child: Wrap(
+              spacing: 10.h,
+              runSpacing: 10.h,
+              children: course.skills
+                  .map<Widget>((skill) => _buildSkillChip(skill))
+                  .toList(),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -350,7 +387,8 @@ class CourseDetailScreen extends StatelessWidget {
   }
 
   // ENROLL BUTTON
-  Widget _buildEnrollButton(BuildContext context, CourseDetailController controller) {
+  Widget _buildEnrollButton(
+      BuildContext context, CourseDetailController controller) {
     return Container(
       margin: EdgeInsets.only(top: 34.h, left: 36.h),
       child: CustomButton(

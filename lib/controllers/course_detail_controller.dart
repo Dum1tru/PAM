@@ -1,39 +1,39 @@
-import 'dart:convert';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+
 import '../models/course_model.dart';
+import '../data/datasources/feed_remote_data_source.dart';
+import '../data/repositories/feed_repository_impl.dart';
+import '../domain/usecases/get_course_detail.dart';
 
 class CourseDetailController extends GetxController {
-  // Observable variables
-  var isLoading = true.obs;
-  var courseDetail = Rx<CourseDetail?>(null);
+  var isLoading = false.obs;
+  var courseDetail = Rxn<CourseDetail>();
+
+  late final GetCourseDetail _getCourseDetail;
 
   @override
   void onInit() {
     super.onInit();
-    loadCourseDetails();
+
+    final remoteDataSource = FeedRemoteDataSourceImpl();
+    final repository = FeedRepositoryImpl(remoteDataSource);
+    _getCourseDetail = GetCourseDetail(repository);
+
+    // Dacă primești id prin Get.arguments, îl folosești
+    final String? courseId = Get.arguments is String ? Get.arguments as String : null;
+    loadCourseDetail(courseId ?? '1'); // fallback la un id dummy
   }
 
-  // Încarcă detaliile cursului din JSON
-  Future<void> loadCourseDetails() async {
+  Future<void> loadCourseDetail(String courseId) async {
     try {
       isLoading(true);
-
-      // Citește fișierul JSON
-      final String response =
-      await rootBundle.loadString('assets/data/v1.json');
-      final data = json.decode(response);
-
-      // Parsează detaliile cursului
-      courseDetail.value = CourseDetail.fromJson(data['courseDetails']);
-
-      // Simulăm un delay
-      await Future.delayed(Duration(milliseconds: 800));
+      final detail = await _getCourseDetail(courseId);
+      courseDetail.value = detail;
     } catch (e) {
-      print('Error loading course details: $e');
+      print('Error loading course detail: $e');
       Get.snackbar(
         'Error',
-        'Failed to load course details',
+        'Failed to load course detail',
         snackPosition: SnackPosition.BOTTOM,
       );
     } finally {
@@ -41,7 +41,6 @@ class CourseDetailController extends GetxController {
     }
   }
 
-  // Funcție pentru enrollment
   void enrollNow() {
 
   }
